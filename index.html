@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Codex 如何使用第三方 API？config.toml 配置中转接口完整教程</title>
+  <meta name="description" content="Codex 如何使用第三方 API？本文介绍 Codex CLI 接入第三方中转接口的方法，包括 API Key 配置、config.toml 中的 model_providers、base_url、env_key、wire_api 参数说明，以及 401、404 等常见报错排查。">
+  <meta name="keywords" content="Codex 如何使用第三方 API, Codex 第三方 API, Codex CLI 配置, Codex API Key, Codex model_providers, Codex base_url, Codex 中转 API, Codex 接入教程, Codex config.toml, OpenAI Codex 自定义接口">
+  <meta name="author" content="作者名称">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://quanzil.com/articles/how-to-connect-gpt-api.html">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ai api">
+  <meta property="og:title" content="Codex 如何使用第三方 API？config.toml 配置中转接口完整教程">
+  <meta property="og:description" content="Codex 如何使用第三方 API？本文介绍 Codex CLI 接入第三方中转接口的方法，包括 API Key 配置、config.toml 中的 model_providers、base_url、env_key、wire_api 参数说明，以及 401、404 等常见报错排查。">
+  <meta property="og:url" content="https://quanzil.com/articles/how-to-connect-gpt-api.html">
+  <meta property="og:image" content="https://quanzil.com/images/article-cover.jpg">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Codex 如何使用第三方 API？config.toml 配置中转接口完整教程">
+  <meta name="twitter:description" content="Codex 如何使用第三方 API？本文介绍 Codex CLI 接入第三方中转接口的方法，包括 API Key 配置、config.toml 中的 model_providers、base_url、env_key、wire_api 参数说明，以及 401、404 等常见报错排查。">
+  <meta name="twitter:image" content="https://quanzil.com/images/article-cover.jpg">
+
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #fff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --code-bg: #111827;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.8;
+    }
+    a { color: var(--accent); }
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.97);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+    .header-inner, .page, .site-footer {
+      width: min(100% - 32px, 1100px);
+      margin: 0 auto;
+    }
+    .header-inner {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: max-content;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, .2);
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .brand {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-tagline {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+      margin-right: 22px;
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      white-space: nowrap;
+      transition: color .2s ease, background .2s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .page { padding: 56px 0 72px; }
+    .article {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(24px, 5vw, 64px);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, .04);
+    }
+    .article-header { margin-bottom: 40px; }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0 0 16px;
+      color: #111827;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.25;
+      letter-spacing: -.02em;
+    }
+    .summary {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header-target {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, .18);
+      transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+    .header-target:hover {
+      background: #1d4ed8;
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(37, 99, 235, .25);
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .markdown-body { font-size: 17px; }
+    .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      margin: 2em 0 .7em;
+      color: #111827;
+      line-height: 1.35;
+    }
+    .markdown-body h2 {
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 28px;
+    }
+    .markdown-body h3 { font-size: 22px; }
+    .markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body blockquote { margin: 1em 0; }
+    .markdown-body img { max-width: 100%; height: auto; border-radius: 8px; }
+    .markdown-body blockquote {
+      margin-left: 0;
+      padding: 12px 18px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-light);
+      color: #374151;
+    }
+    .markdown-body code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #f3f4f6;
+      font-size: .9em;
+    }
+    .markdown-body pre {
+      overflow-x: auto;
+      padding: 18px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: #e5e7eb;
+      line-height: 1.6;
+    }
+    .markdown-body pre code { padding: 0; background: transparent; color: inherit; }
+    .markdown-body table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; }
+    .markdown-body th, .markdown-body td { padding: 9px 12px; border: 1px solid var(--line); text-align: left; }
+    .markdown-body th { background: #f9fafb; }
+    .site-footer { padding: 24px 0 48px; color: var(--muted); font-size: 13px; text-align: center; }
+    @media (max-width: 640px) {
+      .header-inner { min-height: 56px; }
+      .brand-tagline, .main-nav { display: none; }
+      .page { padding: 24px 0 40px; }
+      .article { padding: 22px 18px; }
+      .markdown-body { font-size: 16px; }
+      .header-actions { gap: 10px; }
+      .header-target { padding: 8px 11px; font-size: 13px; }
+      .brand-mark { width: 31px; height: 31px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a id="site-brand" class="brand-wrap" href="https://quanzil.com/" aria-label="返回网站首页">
+        <span id="brand-mark" class="brand-mark">AI</span>
+        <span class="brand-copy">
+          <span id="brand-name" class="brand">API</span>
+          <span id="brand-tagline" class="brand-tagline">让技术更简单</span>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a id="nav-home" class="nav-link active" href="https://quanzil.com/">首页</a>
+        <a id="nav-articles" class="nav-link" href="https://quanzil.com/pricing">模型价格</a>
+        <a id="nav-docs" class="nav-link" href="https://docs.quanzil.com/">API 文档</a>
+        <a id="nav-pricing" class="nav-link" href="https://quanzil.com/news/focus">文章资讯</a>
+      </nav>
+      <div class="header-actions">
+        <a id="header-target" class="header-target" href="https://quanzil.com/" target="_blank" rel="noopener noreferrer">进入 API 中转站 →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <article class="article" itemscope itemtype="https://schema.org/Article">
+      <header class="article-header">
+        <p class="eyebrow">原创文章</p>
+        <h1 id="article-title" itemprop="headline">Codex 如何使用第三方 API？config.toml 配置中转接口完整教程</h1>
+        <p id="article-summary" class="summary" itemprop="description">Codex 如何使用第三方 API？本文介绍 Codex CLI 接入第三方中转接口的方法，包括 API Key 配置、config.toml 中的 model_providers、base_url、env_key、wire_api 参数说明，以及 401、404 等常见报错排查。</p>
+        <div class="meta">
+          <span>作者：<span id="article-author" itemprop="author">ai agent</span></span>
+          <span>发布时间：<time id="publish-date" itemprop="datePublished" datetime="2026-09-18">2026年09月18日</time></span>
+          <span>更新时间：<time id="update-date" itemprop="dateModified"></time></span>
+        </div>
+      </header>
+
+      <!-- 👇 Python 会直接将转好的 HTML 注入到这个 div 中 -->
+      <div id="markdown-content" class="markdown-body" itemprop="articleBody">
+<p>Codex CLI 是可以在终端中读取项目文件、修改代码并执行命令的编程助手。默认情况下，它连接的是官方服务。</p>
+<p>但很多开发者手里已经有 <strong>第三方 API 中转站</strong>的密钥，希望把 Codex 指向自己的接口地址，统一管理模型和用量。</p>
+<p>那么，<strong>Codex 如何使用第三方 API？</strong> 核心思路是：在 Codex 的配置文件中声明一个模型提供方，指定 <code>base_url</code>、密钥环境变量和接口协议，然后让 Codex 使用这个提供方启动。</p>
+<p>如果你正在寻找可用于 Codex 的大模型 API 中转服务，可以通过以下入口查看接入文档和可用模型：</p>
+<blockquote>
+<p>AI API 中转站：<a href="https://quanzil.com">https://quanzil.com</a></p>
+<p>AI API 中转站：<a href="https://quanzil.net">https://quanzil.net</a></p>
+</blockquote>
+<p>第三方平台的具体地址、模型标识和协议支持，请以平台文档为准。本文用占位地址演示配置结构。</p>
+<h2>Codex 使用第三方 API 的前提</h2>
+<p>在修改配置之前，先确认三件事。</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第三方接口地址</td>
+<td>平台文档给出的 API 基础地址，不是网站首页</td>
+</tr>
+<tr>
+<td>API Key</td>
+<td>该平台签发的密钥，需保存到环境变量</td>
+</tr>
+<tr>
+<td>接口协议</td>
+<td>平台支持 Responses 接口还是 Chat Completions 接口</td>
+</tr>
+</tbody>
+</table>
+<p>第三项最容易被忽略。</p>
+<p>Codex 使用的接口形态与普通聊天客户端不同。如果平台只兼容 Chat Completions，就需要在配置里声明对应的协议类型；如果平台不支持 Codex 所需的工具调用等能力，即使请求能返回文本，也可能无法正常完成编码任务。</p>
+<h2>Codex 的配置文件在哪里？</h2>
+<p>Codex CLI 的配置通常位于用户主目录下的 <code>.codex</code> 文件夹：</p>
+<pre><code class="language-text">~/.codex/config.toml
+</code></pre>
+<p>Windows 下对应的是当前用户目录中的 <code>.codex\config.toml</code>。</p>
+<p>如果文件不存在，可以手动创建。</p>
+<p>另外，Codex 也支持项目级的配置覆盖。建议先用全局配置验证接口是否可用，再考虑按项目区分不同模型。</p>
+<h2>第一步：把API Key写入环境变量</h2>
+<p>不要把密钥直接写进配置文件或提交到代码仓库。</p>
+<p>macOS、Linux 或 Bash 环境：</p>
+<pre><code class="language-bash">export MY_API_KEY=&quot;替换为你的第三方API密钥&quot;
+</code></pre>
+<p>Windows PowerShell：</p>
+<pre><code class="language-powershell">$env:MY_API_KEY=&quot;替换为你的第三方API密钥&quot;
+</code></pre>
+<p>环境变量名可以自定义。关键是<strong>配置文件中引用的变量名要与实际设置的一致</strong>。</p>
+<p>如果需要长期生效，可以把变量写进 shell 配置文件或系统环境变量设置中。修改后需要重新打开终端。</p>
+<h2>第二步：在config.toml中声明第三方提供方</h2>
+<p>打开 <code>~/.codex/config.toml</code>，添加类似下面的内容：</p>
+<pre><code class="language-toml">model = &quot;你的模型标识&quot;
+model_provider = &quot;my_proxy&quot;
+
+[model_providers.my_proxy]
+name = &quot;My Proxy&quot;
+base_url = &quot;https://api.example.com/v1&quot;
+env_key = &quot;MY_API_KEY&quot;
+wire_api = &quot;responses&quot;
+</code></pre>
+<p>这段配置中：</p>
+<ul>
+<li><code>model</code>：实际调用时使用的模型标识。</li>
+<li><code>model_provider</code>：指定当前使用哪个提供方，需要与下面的配置段名称一致。</li>
+<li><code>name</code>：便于识别的显示名称，可以自行修改。</li>
+<li><code>base_url</code>：第三方平台的 API 基础地址。</li>
+<li><code>env_key</code>：保存密钥的环境变量名，这里写变量名而不是密钥本身。</li>
+<li><code>wire_api</code>：接口协议类型。</li>
+</ul>
+<h3>配置段名称要和引用一致</h3>
+<p><code>model_provider = "my_proxy"</code> 与 <code>[model_providers.my_proxy]</code> 必须对应。</p>
+<p>如果改成 <code>model_provider = "quanzil"</code>，配置段就应写成 <code>[model_providers.quanzil]</code>。名称不一致时，Codex 会找不到提供方。</p>
+<h3>base_url不要填成完整接口地址</h3>
+<p>这里填写的是基础地址，例如以 <code>/v1</code> 结尾的路径。</p>
+<p>不要把完整的 <code>/chat/completions</code> 或 <code>/responses</code> 路径填进 <code>base_url</code>，否则可能造成路径重复，出现 404。</p>
+<h2>第三步：选择正确的wire_api</h2>
+<p><code>wire_api</code> 决定 Codex 用哪种请求格式与接口通信。</p>
+<p>常见取值包括：</p>
+<table>
+<thead>
+<tr>
+<th>取值</th>
+<th>含义</th>
+<th>适用情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>responses</code></td>
+<td>使用 Responses 接口</td>
+<td>平台支持该接口时优先考虑</td>
+</tr>
+<tr>
+<td><code>chat</code></td>
+<td>使用 Chat Completions 接口</td>
+<td>平台仅提供聊天接口时使用</td>
+</tr>
+</tbody>
+</table>
+<p>选择时应注意：</p>
+<ol>
+<li><strong>优先看平台文档</strong>，确认它说明支持哪种接口。</li>
+<li>如果文档没有写明，可以先用一种配置测试，根据返回的错误信息判断。</li>
+<li>不要只看平台是否"支持 OpenAI 格式"，还要看它是否支持 Codex 实际使用的接口路径和工具调用。</li>
+</ol>
+<p>配置与平台不匹配时，常见表现是 404，或返回内容无法被 Codex 正确解析。</p>
+<h2>第四步：验证配置是否生效</h2>
+<p>保存配置后，重新打开终端，在任意项目目录中启动 Codex。</p>
+<p>可以先提出一个简单问题，确认模型能够响应：</p>
+<pre><code class="language-text">请解释当前目录下的项目结构。
+</code></pre>
+<p>如果能正常返回内容并读取文件，说明密钥、地址和协议已经基本连通。</p>
+<p>接着测试一次实际的代码修改任务，例如让 Codex 解释某个函数或补充一段注释。<strong>只有真正完成读取、推理和写入的完整流程，才能说明工具调用等能力可用。</strong></p>
+<h2>用profile管理多套接口</h2>
+<p>如果需要在不同平台或模型之间切换，可以在 <code>config.toml</code> 中配置 profile，避免每次手动改文件。</p>
+<p>示例结构如下：</p>
+<pre><code class="language-toml">[profiles.proxy_a]
+model = &quot;模型标识A&quot;
+model_provider = &quot;my_proxy&quot;
+
+[profiles.proxy_b]
+model = &quot;模型标识B&quot;
+model_provider = &quot;other_proxy&quot;
+
+[model_providers.my_proxy]
+name = &quot;My Proxy A&quot;
+base_url = &quot;https://api-a.example.com/v1&quot;
+env_key = &quot;MY_API_KEY_A&quot;
+wire_api = &quot;responses&quot;
+
+[model_providers.other_proxy]
+name = &quot;My Proxy B&quot;
+base_url = &quot;https://api-b.example.com/v1&quot;
+env_key = &quot;MY_API_KEY_B&quot;
+wire_api = &quot;chat&quot;
+</code></pre>
+<p>启动时指定对应的 profile 即可切换。</p>
+<p>这种方式适合同时测试多个平台的模型，也便于在个人项目和团队项目之间使用不同配置。</p>
+<h2>常见报错怎么排查？</h2>
+<h3>401 Unauthorized</h3>
+<p>说明鉴权没有通过。</p>
+<p>依次检查：</p>
+<ul>
+<li>环境变量是否已经设置，且当前终端能读到。</li>
+<li>配置中的 <code>env_key</code> 与实际变量名是否一致。</li>
+<li>密钥是否属于该 <code>base_url</code> 对应的平台。</li>
+<li>密钥是否已失效或额度耗尽。</li>
+</ul>
+<h3>404 Not Found</h3>
+<p>常见原因包括：</p>
+<ul>
+<li><code>base_url</code> 填成了完整接口地址。</li>
+<li>平台文档给出的路径是否需要包含 <code>/v1</code>。</li>
+<li><code>wire_api</code> 选择错误，导致请求路径不存在。</li>
+<li>模型标识在当前平台不存在。</li>
+</ul>
+<h3>模型不存在或无权访问</h3>
+<p>回到平台模型列表，确认：</p>
+<ul>
+<li>模型标识的准确写法。</li>
+<li>当前账户是否有权限调用。</li>
+<li>模型是否支持 Codex 需要的功能。</li>
+</ul>
+<p>不要把页面展示名称直接当成 API 中的模型标识。</p>
+<h3>返回内容但任务无法继续</h3>
+<p>有时模型能回答文本问题，却在需要修改文件或执行工具时中断。</p>
+<p>这通常与接口能力有关，例如工具调用格式不兼容、响应结构差异等。此时应确认平台是否支持 Codex 所需的完整接口能力，而不是只检查是否能收到文本。</p>
+<h3>请求频繁失败或超时</h3>
+<p>可以先缩短任务范围，再观察耗时。</p>
+<p>如果平台存在限流，应降低并发或频率；如果是网络问题，应检查代理和网络环境。</p>
+<h2>使用第三方API时的注意事项</h2>
+<h3>密钥只放在环境变量中</h3>
+<p>配置文件可能被分享、备份或提交到仓库。把密钥写在 <code>env_key</code> 对应的环境变量里，比直接写入配置更安全。</p>
+<p>同时避免在日志和截图里暴露完整密钥。</p>
+<h3>注意代码数据的外发</h3>
+<p>Codex 会读取项目文件，而请求会发送到第三方接口。</p>
+<p>涉及公司内部代码、客户资料或敏感配置时，应先确认平台的数据处理规则，以及项目是否允许外部模型处理相关内容。</p>
+<p>必要时可以只让 Codex 在特定目录工作，或先对敏感内容脱敏。</p>
+<h3>关注费用与用量</h3>
+<p>编程任务往往输入较长，包含文件内容、历史上下文和多轮交互，token 消耗可能明显高于普通问答。</p>
+<p>建议在平台查看调用记录，并按任务规模选择合适的模型。</p>
+<h3>不要同时混用多个平台的密钥</h3>
+<p>排查问题时，混用密钥和地址容易产生误判。建议一次只改一个变量，确认生效后再进行下一步。</p>
+<h2>常见问题</h2>
+<h3>Codex 可以直接连接任何第三方 API 吗？</h3>
+<p>不完全是。</p>
+<p>配置层面可以声明不同的提供方和协议，但接口需要兼容 Codex 实际使用的请求格式和功能。仅支持简单聊天文本的接口，可能无法支撑完整的编程任务。</p>
+<h3>配置后仍然走官方接口怎么办？</h3>
+<p>检查 <code>model_provider</code> 是否与配置段名称一致，以及是否被 profile 或项目级配置覆盖。</p>
+<p>也要确认修改的是当前用户正在使用的配置文件。</p>
+<h3>需要把密钥写进config.toml吗？</h3>
+<p>不建议。使用 <code>env_key</code> 指向环境变量更合适，也便于在不同机器上分别配置。</p>
+<h3>修改配置后不生效？</h3>
+<p>先确认保存了文件，再重新启动 Codex。环境变量的修改通常需要新开终端才会被读取。</p>
+<h3>第三方平台和官方服务效果一样吗？</h3>
+<p>不一定。模型版本、接口能力、限流和响应表现都可能存在差异，应以自己的实际任务测试为准。</p>
+<h2>总结：先跑通一次完整任务</h2>
+<p>让 Codex 使用第三方 API，可以按以下顺序操作：</p>
+<ol>
+<li>从平台获取 API Key 和基础地址。</li>
+<li>将密钥设置为环境变量。</li>
+<li>在 <code>config.toml</code> 中声明 <code>model_providers</code>。</li>
+<li>设置 <code>model_provider</code>、<code>model</code> 和 <code>wire_api</code>。</li>
+<li>先用简单问题验证，再测试完整代码任务。</li>
+<li>根据报错信息调整地址、协议或模型。</li>
+</ol>
+<p>如果你正在寻找可用于 Codex 的大模型 API 中转服务，可以从平台文档和小规模任务测试开始：</p>
+<blockquote>
+<p>AI API 中转站：<a href="https://quanzil.com">https://quanzil.com</a></p>
+<p>AI API 中转站：<a href="https://quanzil.net">https://quanzil.net</a></p>
+</blockquote>
+</div>
+
+      <!-- 👇 Python 会识别并删除这个占位符，保持输出页面干净 -->
+      
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div>© <span id="current-year"></span> 保留所有权利</div>
+  </footer>
+
+  <script>
+    // Python 会替换这里的内容
+    const articleConfig = {
+  "title": "Codex 如何使用第三方 API？config.toml 配置中转接口完整教程",
+  "summary": "Codex 如何使用第三方 API？本文介绍 Codex CLI 接入第三方中转接口的方法，包括 API Key 配置、config.toml 中的 model_providers、base_url、env_key、wire_api 参数说明，以及 401、404 等常见报错排查。",
+  "author": "ai agent",
+  "published": "2026-12-28 00:00:00",
+  "canonical": "https://quanzil.com/articles/how-to-connect-gpt-api.html",
+  "targetUrl": "https://quanzil.com/",
+  "targetLabel": "进入 API 中转站 →",
+  "siteName": "API ",
+  "siteTagline": "让技术更简单",
+  "brandMark": "AI",
+  "homeUrl": "https://quanzil.com/",
+  "articlesUrl": "https://quanzil.com/pricing",
+  "docsUrl": "https://docs.quanzil.com/",
+  "pricingUrl": "https://quanzil.com/news/focus"
+};
+
+    const formatDate = value => new Intl.DateTimeFormat('zh-CN', {
+      year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date(value));
+
+    // 填充顶部和导航信息
+    document.title = `${articleConfig.title}｜网站名称`;
+    document.getElementById('site-brand').href = articleConfig.homeUrl;
+    document.getElementById('brand-name').textContent = articleConfig.siteName;
+    document.getElementById('brand-tagline').textContent = articleConfig.siteTagline;
+    document.getElementById('brand-mark').textContent = articleConfig.brandMark;
+    document.getElementById('nav-home').href = articleConfig.homeUrl;
+    document.getElementById('nav-articles').href = articleConfig.articlesUrl;
+    document.getElementById('nav-docs').href = articleConfig.docsUrl;
+    document.getElementById('nav-pricing').href = articleConfig.pricingUrl;
+
+    // 填充文章 Meta 数据
+    document.getElementById('article-title').textContent = articleConfig.title;
+    document.getElementById('article-summary').textContent = articleConfig.summary;
+    document.getElementById('article-author').textContent = articleConfig.author;
+    const headerTarget = document.getElementById('header-target');
+    headerTarget.href = articleConfig.targetUrl;
+    headerTarget.textContent = articleConfig.targetLabel;
+
+    document.getElementById('publish-date').textContent = formatDate(articleConfig.published);
+    document.getElementById('publish-date').dateTime = articleConfig.published;
+
+    const updated = new Date();
+    const updateDate = updated.toISOString().slice(0, 10);
+    document.getElementById('update-date').textContent = formatDate(updateDate);
+    document.getElementById('update-date').dateTime = updateDate;
+    document.getElementById('current-year').textContent = updated.getFullYear();
+
+    // 构建结构化数据 (对百度/Google SEO 极其重要)
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: articleConfig.title,
+      description: articleConfig.summary,
+      author: { '@type': 'Person', name: articleConfig.author },
+      datePublished: articleConfig.published,
+      dateModified: updateDate,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': articleConfig.canonical }
+    };
+    const schemaScript = document.createElement('script');
+    schemaScript.type = 'application/ld+json';
+    schemaScript.textContent = JSON.stringify(schema);
+    document.head.appendChild(schemaScript);
+  </script>
+</body>
+</html>
